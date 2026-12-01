@@ -190,9 +190,15 @@ elseif(APPLE)
   set(MACOSX_BUNDLE_GUI_IDENTIFIER       "com.adgsoftware.phdlogview" )
   set(MACOSX_BUNDLE_ICON_FILE            phdlogview.ico )
   set(MACOSX_BUNDLE_INFO_STRING          "PHD2 Log Viewer, Copyright 2016-2025 Andy Galasso" )
-  set(MACOSX_BUNDLE_SHORT_VERSION_STRING "0.6.4" )
-  set(MACOSX_BUNDLE_LONG_VERSION_STRING  "0.6.4" )
-  set(MACOSX_BUNDLE_BUNDLE_VERSION       "0.6.4" )
+  # take the version from APP_VERSION_STR in LogViewFrame.cpp so it stays in sync
+  file(STRINGS ${srcdir}/LogViewFrame.cpp APP_VERSION_LINE REGEX "^#define APP_VERSION_STR \"[^\"]+\"")
+  string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" APP_VERSION "${APP_VERSION_LINE}")
+  if(NOT APP_VERSION)
+    message(FATAL_ERROR "Could not read APP_VERSION_STR from LogViewFrame.cpp")
+  endif()
+  set(MACOSX_BUNDLE_SHORT_VERSION_STRING "${APP_VERSION}" )
+  set(MACOSX_BUNDLE_LONG_VERSION_STRING  "${APP_VERSION}" )
+  set(MACOSX_BUNDLE_BUNDLE_VERSION       "${APP_VERSION}" )
   set(MACOSX_BUNDLE_COPYRIGHT            "(C) 2016-2025 Andy Galasso" )
 
   add_executable(phdlogview MACOSX_BUNDLE ${ALL_SRC})
@@ -239,6 +245,12 @@ target_compile_definitions( phdlogview PRIVATE "${wxWidgets_DEFINITIONS}" "HAVE_
 target_compile_options(     phdlogview PRIVATE "${wxWidgets_CXX_FLAGS};")
 target_link_libraries(phdlogview ${APP_LINK_EXTERNAL})
 target_include_directories(phdlogview PRIVATE ${wxWidgets_INCLUDE_DIRS})
+
+if(APPLE)
+  # CMake's default Info.plist template plus LSMinimumSystemVersion
+  set_target_properties(phdlogview PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/cmake_modules/MacOSXBundleInfo.plist.in)
+endif()
 
 add_custom_command(TARGET phdlogview POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
